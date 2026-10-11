@@ -209,8 +209,8 @@
 
 | 名稱 | 簽名 | 說明 |
 |------|------|------|
-| `StandardDev` | `(thePrice:Series, Length:Num, DataType:Num): Num` | 標準差（`DataType`=1 母體、0 樣本） |
-| `VariancePS` | `(thePrice:Series, Length:Num, DataType:Num): Num` | 變異數（母體/樣本） |
+| `StandardDev` | `(thePrice:Series, Length:Num, DataType:Num): Num` | 標準差（`DataType`=1 母體、2 樣本，依 xshelp；原始碼實作為「非 1 即樣本」） |
+| `VariancePS` | `(thePrice:Series, Length:Num, DataType:Num): Num` | 變異數（`DataType`=1 母體、2 樣本，依 xshelp） |
 | `CoefficientR` | `(Indep:Series, Dep:Series, Length:Num): Num` | 相關係數 r（-1~1，皮爾森） |
 | `Correlation` | `(Indep:Series, Dep:Series, Length:Num): Num` | 同向比率相關（自定義法，-1~1） |
 | `RSquare` | `(Indep:Series, Dep:Series, Length:Num): Num` | 判定係數 R² = `CoefficientR²` |
@@ -339,8 +339,8 @@
 
 > 來源：`XScript_Preset/函數/跨頻率/*.xs`。第一個參數一律 `FreqType:Str`（引用頻率）。
 >
-> - **`xf_*`**：`FreqType` 支援 `"D"`/`"W"`/`"M"`。
-> - **`xfMin_*`**：`FreqType` 額外支援分鐘頻率（`"1"/"2"/"3"/"5"/"10"/"15"/"30"/"60"/"D"/"W"/"M"/"AD"/"AW"/"AM"`），但**不支援 XS 選股、自訂排行、選股回測**（呼叫會 runtime error）。
+> - **`xf_*`**：`FreqType` 支援 `"D"`/`"W"`/`"M"`/`"AD"`/`"AW"`/`"AM"`（xshelp 各條目 desc）。
+> - **`xfMin_*`**：`FreqType` 額外支援分鐘頻率（xshelp 各條目 desc 列 `"1"/"5"/"10"/"15"/"30"/"60"/"D"/"W"/"M"/"AD"/"AW"/"AM"`），但**不支援 XS 選股、自訂排行、選股回測**（呼叫會 runtime error）。⚠️ `2`、`3` 分鐘兩份官方來源不一致：XScript_Preset 原始碼註解列為支援，xshelp desc 未列；要用時先在 XQ 實測。
 > `xfMin_*` 與同名 `xf_*` 簽名相同，差別僅 `FreqType` 支援範圍與上述限制。
 
 | 名稱（`xf_` / `xfMin_`） | 簽名 | 說明 |

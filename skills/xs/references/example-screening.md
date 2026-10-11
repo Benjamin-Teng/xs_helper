@@ -16,7 +16,7 @@ Ret = GetField("每股稅後淨利(元)", "Y") > 5;       // 最新年度 EPS > 
 ```xs
 {@type:filter}
 input: N(5); SetInputName(1, "期別");
-SetTotalBar(3);                                  // 回看資料筆數
+SetTotalBar(3);                                  // 資料讀取範圍（執行的 K 棒數）
 
 Value1 = Average(GetField("Close"), N);
 if GetField("Close") > Value1 then ret = 1;      // 股價 > N 期均價
@@ -40,5 +40,5 @@ OutputField1(GetField("成交量"));
 ```
 
 - `ret = 1`＝此檔**入選**（與 sensor 的「觸發警示」寫法同、意義不同）。
-- **限選股 / 資料欄位**；禁下單函數；無盤中即時 tick（`GetQuote` 不適用）。
+- **限選股欄位**；禁下單函數；無盤中即時 tick（`GetQuote` 不適用）。
 - 冷門欄位（`fields.md` 未收）走 SKILL.md F3 線上查證，不杜撰。

@@ -89,15 +89,14 @@ codex plugin add xs-helper@xs-tools
 
 ## 狀態
 
-✅ **v0.7.0** —— 本版重點：
+✅ **v0.7.1** —— 本版重點（修正版）：
 
-- **新增 xshelp 名稱索引 `references/xshelp-index.md`**：1621 個名稱、10 大類 54 分組，只含名稱與分組。
-- **新增 `scripts/xshelp_mirror.py`**：`fetch` 把 xshelp 官方站鏡像到本機（不進 repo）、`index` 由鏡像決定性產出上述索引。
-- **F3 fallback 改走索引 API**：先查索引，再以 `rest?a=<名稱>` 查官方站；中文名稱需 URL-encode，同名跨分組時依分組代碼挑選。
-- **`fields.md` 報價／資料／選股欄位完整名稱清單**改由索引提供來源。
-- **修正**：`xs_lint.py` 補齊 15 個先前漏收的 xshelp 系統函數名稱，並以測試守住索引一致性；先前以 a–z 窮舉查詢會漏收 28 筆，改為空字串全量查詢。
+- **xshelp 名稱索引補收官方別名**：索引檔末新增「別名對照」（1120 組：英文名、中文短名、舊名與報價欄位 `q_` 變數名）。`GetField("Close")`、`GetField("最新股本")` 這類寫法不再被當成查無；F3 改為依出現位置查找（函數呼叫只認名稱段、欄位名字串才查別名），名稱與別名都查不到才算查無。
+- **依 xshelp 原文更正**：`StandardDev` 樣本參數是 `2`；`xf_*` 也支援 `AD`/`AW`/`AM`（`xfMin_*` 的 `2`、`3` 分鐘兩份官方來源不一致，已標註以實機為準）；`SetTotalBar` 是資料讀取範圍，回看深度由 `SetBackBar` 設定；資料欄位用於指標／警示／交易腳本，選股腳本用選股欄位。
+- **`xshelp_mirror.py fetch`** 的防縮水檢查改以「名稱＋分組」比對，不再因官方重編 id 而誤擋。
+- **XQ 編譯器相容性實編回饋**（[#3](https://github.com/Benjamin-Teng/xs_helper/pull/3)）：`LinearReg` 用完整七參數呼叫、輸出變數避用獨立的 `slope`／`angle` 名稱；明確標示非 xshelp 官方定義。
 
-v0.6.0 重點（節錄）：`Plot`/`OutputField` 命名參數與多載、流程控制官方寫法、`Rank`/`inputkind` 補齊、補收 42 個漏收函數與第 9 分類 `SDTFUNC`。v0.5.1／v0.5.0 重點（節錄）：`xs_lint.py` 不再誤報宣告名稱（[#2](https://github.com/Benjamin-Teng/xs_helper/issues/2)）、GitHub Pages 新增投入功夫統計、新增 `AGENTS.md`、關鍵字與保留字總表、`xs_lint.py` 白名單校正。
+v0.7.0 重點（節錄）：新增 xshelp 名稱索引與本機鏡像腳本 `scripts/xshelp_mirror.py`、F3 fallback 改走索引 API、`fields.md` 完整名稱清單改由索引提供、`xs_lint.py` 補齊 15 個漏收的系統函數名稱。v0.6.0 重點（節錄）：`Plot`/`OutputField` 命名參數與多載、流程控制官方寫法、`Rank`/`inputkind` 補齊、補收 42 個漏收函數與第 9 分類 `SDTFUNC`。v0.5.1／v0.5.0 重點（節錄）：`xs_lint.py` 不再誤報宣告名稱（[#2](https://github.com/Benjamin-Teng/xs_helper/issues/2)）、GitHub Pages 新增投入功夫統計、新增 `AGENTS.md`、關鍵字與保留字總表、`xs_lint.py` 白名單校正。
 
 沿用先前版本：skill 目錄採 Agent Skills 規範的 `references/`（扁平、單層，v0.4.0 起），Shioaji Pro 等只索引固定目錄名的技能安裝器也讀得到；Claude Code 與 Codex 各有原生 manifest / marketplace，兩端共用同一份 skill。v0.2.0 移除的 `.xs` 編輯驗證 Hook 維持不掛載，`xs_lint.py` 保留為獨立腳本。功能仍在迭代。
 
@@ -112,7 +111,7 @@ reference 進度（共 11 份：5 份規範 ＋ 1 份 xshelp 名稱索引 ＋ 5 
 | `system-functions.md`（sysfnc） | ✅ 已蒸餾（Preset 224 函數 × 14 分類） |
 | `builtin-functions.md`（bif） | ✅ 已蒸餾（xshelp 9 分類，v0.6.0 起新增 `SDTFUNC`） |
 | `fields.md`（三類欄位） | ✅ 已蒸餾（xshelp `Q*`/`T*`/`F*` × XQStrategy `GetField` 交叉驗證） |
-| `xshelp-index.md`（名稱索引） | ✅ 已產生（1621 個名稱、10 大類 54 分組，只含名稱與分組；`scripts/xshelp_mirror.py` 決定性產出） |
+| `xshelp-index.md`（名稱索引） | ✅ 已產生（1621 個名稱、10 大類 54 分組，另收 1120 組別名對照；只含名稱、別名與分組；`scripts/xshelp_mirror.py` 決定性產出） |
 | `script-types.md` + `example-*.md` ×5 | ✅ 已蒸餾（5 類 `{@type:}` 結構/邊界 + 各一份精選範例） |
 
 完整規格與交接見 [docs/SPEC.md](docs/SPEC.md)，版本變動見 [CHANGELOG.md](CHANGELOG.md)。

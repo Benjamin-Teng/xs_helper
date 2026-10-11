@@ -6,7 +6,17 @@
 
 ## [Unreleased]
 
-- **XQ 編譯器相容性實編回饋**：補充部分版本的 `LinearReg` 七參數呼叫，以及
+## [0.7.1] - 2026-10-12
+
+### Fixed
+
+- **xshelp 名稱索引補收官方別名**：xshelp 欄位條目另外登記了別名（`ename`：英文名、中文短名或舊名）。英文名有 GetField 說明原文佐證，中文短名與舊名是 XQ 官方預設腳本（XScript_Preset）在用的寫法。先前索引只收本名，F3 的「不在索引即查無」會把 `GetField("Close")`、`GetField("最新股本")` 這類寫法判成不存在。索引檔末新增「別名對照」段（1120 組，含報價欄位的 `q_` 變數名），F3 改為依出現位置查找（函數呼叫只認名稱段；欄位名字串先依欄位函數限定大類，再查本名與別名；一個別名對到多個本名時寫程式改用本名），名稱與別名都查不到才算查無；`fields.md` 補上別名用法。
+- **`StandardDev` 第三參數**：樣本是 `2`（xshelp 原文「母體標準差(1)或樣本標準差(2)」），先前誤寫為 `0`。
+- **跨頻率函數支援的頻率**：`xf_*` 也支援 `AD`/`AW`/`AM`（依 xshelp）；`xfMin_*` 的 `2`、`3` 分鐘在 XScript_Preset 原始碼註解與 xshelp 說明之間不一致，改為並列兩種說法、以實機為準。
+- **資料欄位不適用於選股腳本**：GetField 說明原文為「資料欄位，支援指標腳本、警示腳本以及交易腳本」「選股欄位，支援選股腳本」。`fields.md` 先前寫資料欄位「各腳本通用」，`script-types.md` 與選股範例也寫選股可用資料欄位，均已改正。
+- **`SetTotalBar` 是資料讀取範圍，不是回看深度**：`script-types.md` 與選股範例註解先前寫成「回看資料筆數」；回看深度由 `SetBackBar` 設定。
+- **`xshelp_mirror.py fetch` 的防縮水檢查改以「名稱＋分組」比對**：xshelp 會整批重編條目 id，先前以 id 比對會誤擋內容完全相同的新資料。`index` 遇到缺別名欄位的舊版鏡像會拒絕覆寫並提示先 `fetch`，寫檔前也會逐項驗證索引能完整還原名稱、分組與別名。
+- **XQ 編譯器相容性實編回饋**（[#3](https://github.com/Benjamin-Teng/xs_helper/pull/3)）：補充部分版本的 `LinearReg` 七參數呼叫，以及
   輸出變數避用獨立 `slope`／`angle` 名稱的經驗；明確標示此非 xshelp 官方定義，
   且「交由 XQ 保護」僅適用於使用者明確要求時。
 
@@ -145,7 +155,8 @@ reference 校正與新手友善文件；新增對外量化報表（GitHub Pages�
 - **`.xs` 編輯驗證 Hook**（`PostToolUse: Write|Edit` → `xs_lint.py`）：對照 604 個 token（grammar 2023 快照 ∪ Preset 215 sysfnc ∪ xshelp 8 群組 bif）的啟發式檢查，對未收錄函數與明顯結構問題提出非阻斷式警示。
 - **散佈基礎建設**：`.claude-plugin/marketplace.json`（marketplace `xs-tools`）、`plugin.json` 起 semver `0.1.0`、MIT LICENSE。
 
-[Unreleased]: https://github.com/Benjamin-Teng/xs_helper/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/Benjamin-Teng/xs_helper/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/Benjamin-Teng/xs_helper/releases/tag/v0.7.1
 [0.7.0]: https://github.com/Benjamin-Teng/xs_helper/releases/tag/v0.7.0
 [0.6.0]: https://github.com/Benjamin-Teng/xs_helper/releases/tag/v0.6.0
 [0.5.1]: https://github.com/Benjamin-Teng/xs_helper/releases/tag/v0.5.1

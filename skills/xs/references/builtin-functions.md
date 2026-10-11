@@ -20,7 +20,7 @@
      `v6.20` 起），在該條目標 `⚠️ 版本相關` 與版本號；生成/回答涉及此類特性時，提醒使用者確認 XQ 版本，
      舊版可能不支援。
 3. **欄位 / 報價 / 交易函數的腳本邊界**（關鍵，違反會編譯/執行錯）：
-   - `GetField` 系列 → 任何腳本皆可（含選股），讀**資料欄位**（見 [fields.md](fields.md)）。
+   - `GetField` 系列 → 任何腳本皆可呼叫；指標 / 警示 / 交易腳本讀**資料欄位**、選股腳本讀**選股欄位**（見 [fields.md](fields.md)）。
    - `GetQuote` / `GetSymbolInfo` → **僅警示 / 自動交易**等即時腳本可用，讀**報價欄位**。
    - 交易函數（`Buy/Sell/Short/Cover/SetPosition/Market/Filled*`…）→ **僅自動交易**
      （`{@type:autotrade}`）可用；選股 / 指標 / 函數腳本用了會出錯（見 [script-types.md](script-types.md)）。
@@ -244,10 +244,10 @@ xshelp `order` 條目給的範例是 `outputfield1(value1,"5日均量",order:=-1
 
 | 名稱 | 簽名 | 說明 |
 |------|------|------|
-| `GetField` | `("欄位" [, "頻率" [, 還原]])` | 讀**資料欄位**；可指定頻率（`D`/`W`/`M`/`Q`/`H`/`Y`/分鐘字串）與還原 |
+| `GetField` | `("欄位" [, "頻率" [, 還原]])` | 讀**資料欄位**（指標 / 警示 / 交易）或**選股欄位**（選股）；可指定頻率（`D`/`W`/`M`/`Q`/`H`/`Y`/分鐘字串）與還原 |
 | `GetFieldDate` | `("欄位" [, "頻率"]): Num` | 取該欄位最新一期的日期 |
 | `GetFieldPublishDate` | `("欄位" [, "頻率"]): Num` | 取該欄位在 XQ 系統的資料更新日 |
-| `GetSymbolField` | `(symbolID, "欄位" [, "頻率"])` | 讀**指定商品**的資料欄位 |
+| `GetSymbolField` | `(symbolID, "欄位" [, "頻率"])` | 讀**指定商品**的欄位；xshelp 說明為 `GetField` 的延伸，選股腳本的「插入商品選股欄位」也產生此函數 |
 | `GetSymbolFieldDate` | `(symbolID, "欄位" [, "頻率"]): Num` | 指定商品欄位最新資料日 |
 | `GetSymbolFieldTime` | `(symbolID, "欄位" [, "頻率"]): Num` | 讀系統內指定商品欄位的資料時間，格式 `HHmmss`（[xshelp](https://xshelp.xq.com.tw/XSHelp/?HelpName=GetSymbolFieldTime&group=FIELDFUNC)） |
 | `GetfieldFiscalQ` | `("欄位名稱" [, "頻率"]): Num` | 讀取系統內欄位的財務季別（[xshelp](https://xshelp.xq.com.tw/XSHelp/?HelpName=GetfieldFiscalQ&group=FIELDFUNC)） |

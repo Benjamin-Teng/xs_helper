@@ -32,7 +32,7 @@ description: "XScript (XS) 專家模式 — 依 XQ 全球贏家自行開發的 X
    - [fields.md](references/fields.md) — 報價 / 資料 / 選股 三類欄位
    - [script-types.md](references/script-types.md) — 5 類結構與可用 / 禁用函數邊界
    - [example-auto-trade.md](references/example-auto-trade.md) / [example-function.md](references/example-function.md) / [example-indicator.md](references/example-indicator.md) / [example-screening.md](references/example-screening.md) / [example-alert.md](references/example-alert.md) — 每類型一份精選範例
-   - [xshelp-index.md](references/xshelp-index.md) — xshelp 全站名稱索引（只收名稱與分組）；用搜尋確認某名稱是否存在，不要整份讀入
+   - [xshelp-index.md](references/xshelp-index.md) — xshelp 全站名稱索引（只收名稱、別名與分組）；用搜尋確認某名稱是否存在，不要整份讀入
 
 3. **產出**：
    - **腳本生成**：可直接貼回 XQ Script Editor 的 XS 程式碼，開頭帶正確 `{@type:}`，附簡短說明用到哪些函數 / 欄位。
@@ -42,9 +42,14 @@ description: "XScript (XS) 專家模式 — 依 XQ 全球贏家自行開發的 X
 
 reference 未涵蓋的函數 / 欄位，依序三步：
 
-1. 在 [xshelp-index.md](references/xshelp-index.md) 搜尋該名稱，確認是否存在與所屬分組代碼；**不在索引中即查無，不得使用**。
-2. 用目前環境可用的網頁查詢或瀏覽工具取 `https://xshelp.xq.com.tw/XSHelp/rest?a=<名稱>` 的 JSON；**中文名稱必須 URL-encode**，未編碼直接送出中文字會查無結果。`name` 與查詢名稱**完全相符**的可能不只一筆（同名可分屬多個分組，例如「內盤量」同時是報價欄位／資料欄位／選股欄位），此時依步驟 1 索引中查到的分組代碼、或目前腳本類型（`Q*`=報價欄位、`T*`=資料欄位、`F*`=選股欄位）比對 `Description` 欄位，挑出對應那一筆，讀 `desc`（語法）與 `fulldesc`（說明）。條目頁內文由 JS 渲染，直接抓 HTML 通常只剩摘要，故用 `rest?a=` 而非頁面 HTML。
-3. 回覆標明「此為線上查詢結果」，並附條目頁連結 `https://xshelp.xq.com.tw/XSHelp/?HelpName=<名稱>&group=<分組代碼>`（中文名需 URL-encode）。
+1. 在 [xshelp-index.md](references/xshelp-index.md) 搜尋該名稱（不分大小寫，例如官方範例 `GetSymbolInfo("exchange")`、索引寫 `Exchange`），確認是否存在與所屬分組代碼。**依出現位置決定查哪一段**：
+   - 函數呼叫、關鍵字、宣告（例如 `AvgPrice(...)`）：只認名稱段的條目。
+   - 欄位名字串與 `q_` 變數：先依呼叫的函數限定欄位大類——`GetField`／`GetSymbolField` 等讀資料欄位（`T*`）與選股欄位（`F*`），`GetQuote` 與 `q_` 讀報價欄位（`Q*`），`GetSymbolInfo` 讀屬性欄位（`SYMBOLINFO`）；報價、資料、選股欄位可用於哪些腳本類型，依 [fields.md](references/fields.md) 第 1 點的腳本邊界表再篩一次。再在剩下的大類內先找名稱段的本名、後找檔末「別名對照」段。別名只收欄位條目，是英文名、中文短名或舊名，例如 `GetField("AvgPrice")` 是欄位 `均價`、`GetField("最新股本")` 是 `股本(億)`；`GetField("發行張數")` 是選股欄位 `發行張數(萬張)` 的別名，`GetSymbolInfo("發行張數")` 才是屬性欄位本名。`q_` 開頭的別名直接寫成變數（例如 `q_Last`）；`GetQuote` 的字串參數用報價欄位本名。命中別名時，後續步驟改用它對應的本名。
+   - 一個別名對到多個本名時：寫新程式一律改用本名；解讀既有程式時先依腳本類型縮小到可用的欄位大類，仍有多個候選就列出各候選本名與單位差異，說明無法從程式判定是哪一個。
+
+   **名稱與別名都查不到，才算查無、不得使用**。
+2. 用目前環境可用的網頁查詢或瀏覽工具取 `https://xshelp.xq.com.tw/XSHelp/rest?a=<本名>` 的 JSON；**中文名稱必須 URL-encode**，未編碼直接送出中文字會查無結果。`name` 與查詢名稱**完全相符**的可能不只一筆（同名可分屬多個分組，例如「內盤量」同時是報價欄位／資料欄位／選股欄位），此時依步驟 1 索引中查到的分組代碼、或目前腳本類型（`Q*`=報價欄位、`T*`=資料欄位、`F*`=選股欄位）比對 `Description` 欄位，挑出對應那一筆，讀 `desc`（語法）與 `fulldesc`（說明）。條目頁內文由 JS 渲染，直接抓 HTML 通常只剩摘要，故用 `rest?a=` 而非頁面 HTML。
+3. 回覆標明「此為線上查詢結果」，並附條目頁連結 `https://xshelp.xq.com.tw/XSHelp/?HelpName=<本名>&group=<分組代碼>`（中文名需 URL-encode）。
 
 查無此函數 → 明確告知「查無，可能版本差異或拼寫」，**不杜撰**。
 

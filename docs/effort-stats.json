@@ -1,6 +1,6 @@
 {
   "schema": "累計類（cumulative）只能追加 history 增量，totals 由測試驗證＝各筆 history 增量加總；現況類（snapshot）每次更新直接覆寫為當下值。",
-  "as_of": "2026-09-24",
+  "as_of": "2026-10-12",
   "since": "2026-05-30",
   "cumulative": {
     "official_scripts_distilled": {
@@ -36,13 +36,13 @@
     "xshelp_entries_verified": {
       "label": "逐條對照 xshelp 官方站的條目",
       "unit": "條",
-      "total": 154,
+      "total": 202,
       "note": "關鍵字大分類全量窮舉並逐頁核對"
     },
     "codex_review_rounds": {
       "label": "Codex 對抗式審查",
       "unit": "輪",
-      "total": 18,
+      "total": 30,
       "note": "自 2026-09-23 起記錄；此前未留紀錄，不估算"
     }
   },
@@ -128,6 +128,24 @@
         "xshelp_entries_verified": "索引只收名稱，不算逐條內容核對，故不增加",
         "codex_review_rounds": "發版前最終審查 3 輪（抓到 fetch 未驗證回應、截斷資料可通過、測試寫暫存檔三個問題，均已修正）；最後只改統計數字的 commit 不另送審，由 TestEffortStats 把關"
       }
+    },
+    {
+      "version": "v0.7.1",
+      "date": "2026-10-12",
+      "summary": "修正版：xshelp 名稱索引補收官方別名（1120 組別名對照），F3 改為依出現位置查找；依 xshelp 原文更正 StandardDev 樣本參數、xf_ 頻率、SetTotalBar 語意、資料欄位的可用腳本；鏡像腳本改以名稱＋分組防縮水並加 schema 與 round-trip 檢查",
+      "deltas": {
+        "official_scripts_distilled": 0,
+        "lint_validation_script_runs": 0,
+        "false_positives_eliminated": 0,
+        "benchmark_task_runs": 0,
+        "skill_generated_test_scripts": 0,
+        "xshelp_entries_verified": 48,
+        "codex_review_rounds": 12
+      },
+      "evidence": {
+        "xshelp_entries_verified": "逐條對照 desc/fulldesc：StandardDev、VariancePS、SetTotalBar、SetBackBar、xf_* 14 條、xfMin_* 15 條、DateAdd、FormatDate、SummationIF、NthHighest、GetField、GetSymbolField、GetQuote、GetSymbolInfo、GetFieldDate、GetSymbolFieldDate、月營收年增率、漲跌幅（QPRICE、FOFTEN）、成交金額(元) QVOLUME、股本(億) FBASIC，共 48 條；均非先前版本已計的關鍵字條目或 v0.6.0 補收的 42 個函數",
+        "codex_review_rounds": "Codex adversarial-review 實際完成 12 輪：第 1 輪誤把 --help 當審查焦點（未審本次 diff），其餘 11 輪逐輪修正；第 13 輪因 Codex 額度用完未執行，經使用者同意改由 fresh opus subagent 代審 2 輪（不計入本項）。最後只改統計數字的修改不另送審，由 TestEffortStats 把關"
+      }
     }
   ],
   "snapshot": {
@@ -139,7 +157,7 @@
     "xshelp_index": {
       "label": "xshelp 名稱索引",
       "value": "1621 個",
-      "note": "10 大類 54 分組，只含名稱"
+      "note": "10 大類 54 分組，另收 1120 組別名對照"
     },
     "system_functions": {
       "label": "收錄的 Preset 系統函數",
@@ -173,22 +191,22 @@
     },
     "unit_tests": {
       "label": "單元測試",
-      "value": "101 個",
+      "value": "140 個",
       "note": "v0.1.0 時為 17 個"
     },
     "commits": {
       "label": "commit",
-      "value": "78 個",
+      "value": "81 個",
       "note": "main 分支"
     },
     "releases": {
       "label": "版本",
-      "value": "11 個",
-      "note": "v0.1.0 至 v0.7.0 的 git tag"
+      "value": "12 個",
+      "note": "v0.1.0 至 v0.7.1 的 git tag"
     },
     "dev_days": {
       "label": "開發期間",
-      "value": "117 天",
+      "value": "135 天",
       "note": "2026-05-30 起"
     }
   }

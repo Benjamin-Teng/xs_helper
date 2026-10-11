@@ -57,7 +57,8 @@
 | `FilledRecord(...)` | 成交記錄查詢 |
 | `CancelAllOrders` | 刪單 |
 | `Alert(訊息...)` | 送通知（非下單） |
-| `settotalbar(n)` / `setbarback(n)` | 設定回看資料筆數（指標暖機） |
+| `SetTotalBar(n)` | 資料讀取範圍：策略部位計算起點（或開始接收即時價格）之前要先執行的歷史 K 棒數 |
+| `SetBackBar(n)`（＝`SetBarBack`） | 最大引用筆數：`[n]` 與函數回看的深度（指標暖機） |
 
 **結構慣例**：用 `Position` 守門避免重複下單——`Position=0` 才判進場、`Position=1` 才判出場。
 
@@ -99,9 +100,9 @@ end;
 
 | 名稱 | 作用 |
 |------|------|
-| `GetField("欄位"[, "期別"])` | 取選股 / 資料欄位（中文欄位名）；期別 `D/W/M/Q/Y` |
+| `GetField("欄位"[, "期別"])` | 取選股欄位（`F*`，中文欄位名）；期別 `D/W/M/Q/Y`。資料欄位（`T*`）屬指標／警示／交易腳本 |
 | `ret = 1` | 標記此檔入選 |
-| `SetTotalBar(n)` | 設定每檔回看資料筆數（取歷史值需 ≥ 用到的回看深度） |
+| `SetTotalBar(n)` | 資料讀取範圍：判斷選股條件前要執行的 K 棒數；`[n]` 回看深度由 `SetBackBar` 設定 |
 | `input: X(預設)` + `SetInputName(i,"中文")` | 對外可調參數 |
 | `OutputField1(值)` + `SetOutputName1("欄名")` | 在選股結果表額外輸出一欄（`OutputField1..N`） |
 
@@ -120,7 +121,7 @@ OutputField1(Value1);                            // 結果表多顯示一欄
 **跨市場**：`XQStrategy` 分台 / 陸 / 港 / 美四庫，差異在**可用欄位與欄位中文名**，語法結構一致。
 冷門欄位走 SKILL.md F3 線上查 `fields.md` 未涵蓋者。
 
-**邊界**：限選股 / 資料欄位；**禁下單函數**（`SetPosition` 等）；無盤中即時 tick，`GetQuote` 不適用。
+**邊界**：限選股欄位；**禁下單函數**（`SetPosition` 等）；無盤中即時 tick，`GetQuote` 不適用。
 
 ---
 

@@ -341,5 +341,81 @@ status = LinearReg(Close, length, 0, outputOne, outputTwo, outputThree, outputFo
         self.assertIn("這不是一般預設規則", self.skill)
 
 
+class TestXshelpCorrectionsV071(unittest.TestCase):
+    """v0.7.1：與 xshelp desc 原文不符的敘述，以官方說明為準。"""
+
+    def test_standarddev_sample_is_2(self) -> None:
+        text = read_ref("system-functions.md")
+        self.assertIn("`DataType`=1 母體、2 樣本", text)
+        self.assertNotIn("0 樣本", text)
+
+    def test_xf_frequencies_match_xshelp(self) -> None:
+        text = read_ref("system-functions.md")
+        self.assertIn('**`xf_*`**：`FreqType` 支援 `"D"`/`"W"`/`"M"`/`"AD"`/`"AW"`/`"AM"`', text)
+        self.assertIn('`"1"/"5"/"10"/"15"/"30"/"60"/"D"/"W"/"M"/"AD"/"AW"/"AM"`', text)
+        # 2、3 分鐘：原始碼註解與 xshelp desc 不一致，兩種說法都要寫、不可自行裁定
+        self.assertIn("`2`、`3` 分鐘兩份官方來源不一致", text)
+
+    def test_getsymbolfield_described_as_getfield_extension(self) -> None:
+        # xshelp：GetSymbolField 是 GetField 的延伸，圖說「插入商品選股欄位」；不可窄化成只讀資料欄位
+        text = read_ref("builtin-functions.md")
+        self.assertIn("xshelp 說明為 `GetField` 的延伸", text)
+        self.assertNotIn("讀**指定商品**的資料欄位", text)
+
+    def test_data_fields_follow_getfield_rule(self) -> None:
+        # GetField fulldesc 逐字：資料欄位支援指標／警示／交易腳本，選股欄位支援選股腳本
+        fields = read_ref("fields.md")
+        self.assertIn("**選股以外**（指標 / 函數 / 自動交易 / 警示）", fields)
+        self.assertIn("「資料欄位，支援指標腳本、警示腳本以及交易腳本」「選股欄位，支援選股腳本」", fields)
+        self.assertNotIn("任何腳本皆可（含選股），讀**資料欄位**", read_ref("builtin-functions.md"))
+        self.assertNotIn("各腳本通用", fields)
+        for name in ("script-types.md", "example-screening.md"):
+            with self.subTest(name=name):
+                self.assertNotIn("限選股 / 資料欄位", read_ref(name))
+
+    def test_settotalbar_is_read_range_not_lookback(self) -> None:
+        for name in ("script-types.md", "example-screening.md"):
+            with self.subTest(name=name):
+                text = read_ref(name)
+                self.assertNotIn("回看資料筆數", text)
+        self.assertIn("資料讀取範圍", read_ref("script-types.md"))
+
+    def test_f3_accepts_aliases(self) -> None:
+        skill = (ROOT / "skills" / "xs" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("名稱與別名都查不到", skill)
+        # 依位置決定：函數呼叫只認名稱段（AvgPrice 是系統函數），欄位字串才查別名（GetField("AvgPrice") 是均價）
+        self.assertIn("依出現位置決定查哪一段", skill)
+        self.assertIn('`GetField("AvgPrice")` 是欄位 `均價`', skill)
+        # 先依欄位函數限定大類：同一個字在屬性欄位是本名、在選股欄位是別名
+        self.assertIn("先依呼叫的函數限定欄位大類", skill)
+        # 腳本類型邊界（例如選股欄位）只寫在 fields.md 一處，F3 引用它再篩一次
+        self.assertIn("依 [fields.md](references/fields.md) 第 1 點的腳本邊界表再篩一次", skill)
+        self.assertIn("不分大小寫", skill)
+        self.assertIn("`GetQuote` 的字串參數用報價欄位本名", skill)
+        self.assertIn("**僅選股**", read_ref("fields.md"))
+        self.assertIn('`GetField("發行張數")` 是選股欄位 `發行張數(萬張)` 的別名', skill)
+        self.assertIn('`GetSymbolInfo("發行張數")` 才是屬性欄位本名', skill)
+        self.assertIn("寫新程式一律改用本名", skill)
+        self.assertIn("說明無法從程式判定是哪一個", skill)
+        self.assertNotIn("不在索引中即查無", skill)
+        self.assertIn("別名對照", read_ref("fields.md"))
+
+
+class TestGetFieldLiteralsInIndex(unittest.TestCase):
+    def test_every_getfield_literal_is_indexed_name_or_alias(self) -> None:
+        import xshelp_mirror
+
+        text = xshelp_mirror.INDEX_FILE.read_text(encoding="utf-8")
+        known = {n.lower() for g in xshelp_mirror.parse_index(text).values() for ns in g.values() for n in ns}
+        known |= {a.lower() for a, _, _ in xshelp_mirror.parse_aliases(text)}
+        missing = []
+        for ref in sorted(REFS.glob("*.md")):
+            for block in xs_blocks(ref.read_text(encoding="utf-8")):
+                for lit in re.findall(r'GetField\s*\(\s*"([^"]+)"', block, re.IGNORECASE):
+                    if lit.lower() not in known:
+                        missing.append(f"{ref.name}: {lit}")
+        self.assertEqual(missing, [])
+
+
 if __name__ == "__main__":
     unittest.main()
