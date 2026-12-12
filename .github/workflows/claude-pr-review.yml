@@ -1,0 +1,150 @@
+# PR 自動審核與合併
+#
+# 每個指向 main 的 PR（draft 除外）開啟或推新 commit 時：
+#   1. test：在沒有任何 secret、唯讀權限的 job 裡跑單元測試與 xs_lint 煙霧測試。
+#   2. review：Claude 讀 diff、變更後檔案與測試結果後審核。
+#      - 沒有 blocker / major 問題且測試通過：留審核意見並自動 merge。
+#      - 有問題或測試失敗：留 request changes 審核意見並列出問題，不合併。
+#      - 改到 .github/ 的 PR 一律不自動合併，只留審核意見，交給維護者。
+#
+# 需要的設定（Settings → Secrets and variables → Actions）：
+#   - Secret   ANTHROPIC_API_KEY：Anthropic API key。
+#   - Variable CLAUDE_REVIEW_MODEL：審核用的模型 ID。
+#
+# 安全設計：使用 pull_request_target 才能讓 fork 來的 PR 也拿得到 secret，
+# 因此 review job 只 checkout base 分支、只執行 base 分支上的審核腳本，
+# PR 的程式碼只以 git 物件讀取，不會在有 secret 與寫入權限的 job 裡執行。
+
+name: Claude PR review
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: claude-pr-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout PR head（不帶 token）
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Run tests
+        run: |
+          set +e
+          python -B -m unittest discover -s tests > test.log 2>&1
+          unit=$?
+          echo '{"tool_input":{"file_path":"x.xs"}}' | python -B scripts/xs_lint.py >> test.log 2>&1
+          lint=$?
+          echo "unittest exit=${unit}, xs_lint smoke exit=${lint}" >> test.log
+          cat test.log
+          [ "$unit" -eq 0 ] && [ "$lint" -eq 0 ]
+
+      - name: Upload test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-log
+          path: test.log
+          retention-days: 7
+
+  review:
+    needs: test
+    if: ${{ always() && !github.event.pull_request.draft && needs.test.result != 'cancelled' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Checkout base（只執行 base 分支上的程式）
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch PR head（只讀取，不執行）
+        run: git fetch --no-tags origin "+refs/pull/${PR_NUMBER}/head:refs/remotes/pr/head"
+
+      - name: Download test log
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: test-log
+          path: ${{ runner.temp }}/test-log
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Anthropic SDK
+        run: python -m pip install --disable-pip-version-check "anthropic>=2.20,<3"
+
+      - name: Claude review
+        id: review
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_REVIEW_MODEL: ${{ vars.CLAUDE_REVIEW_MODEL }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          TESTS_RESULT: ${{ needs.test.result }}
+          TEST_LOG: ${{ runner.temp }}/test-log/test.log
+          REVIEW_BODY_PATH: ${{ runner.temp }}/review.md
+        run: python -I .github/scripts/claude_pr_review.py
+
+      - name: Post review and merge
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERDICT: ${{ steps.review.outputs.verdict }}
+          REVIEW_BODY: ${{ runner.temp }}/review.md
+        run: |
+          repo="$GITHUB_REPOSITORY"
+          case "$VERDICT" in
+            approve)
+              if git diff --name-only "${BASE_SHA}...${HEAD_SHA}" | grep -q '^\.github/'; then
+                printf '\n> 這個 PR 改到 `.github/`（自動化設定本身），不自動合併，請維護者確認後手動 merge。\n' >> "$REVIEW_BODY"
+                gh pr comment "$PR_NUMBER" --repo "$repo" --body-file "$REVIEW_BODY"
+                exit 0
+              fi
+              gh pr review "$PR_NUMBER" --repo "$repo" --approve --body-file "$REVIEW_BODY" \
+                || gh pr comment "$PR_NUMBER" --repo "$repo" --body-file "$REVIEW_BODY"
+              if ! gh pr merge "$PR_NUMBER" --repo "$repo" --merge --match-head-commit "$HEAD_SHA"; then
+                gh pr comment "$PR_NUMBER" --repo "$repo" \
+                  --body "審核通過，但自動合併失敗（可能有衝突、分支保護規則，或審核期間有新 commit）。請維護者確認。"
+                exit 1
+              fi
+              ;;
+            request_changes)
+              gh pr review "$PR_NUMBER" --repo "$repo" --request-changes --body-file "$REVIEW_BODY" \
+                || gh pr comment "$PR_NUMBER" --repo "$repo" --body-file "$REVIEW_BODY"
+              ;;
+            *)
+              if [ -s "$REVIEW_BODY" ]; then
+                gh pr comment "$PR_NUMBER" --repo "$repo" --body-file "$REVIEW_BODY"
+              else
+                gh pr comment "$PR_NUMBER" --repo "$repo" \
+                  --body "Claude 自動審核沒有完成，這個 PR 不會自動合併。請查看 Actions 紀錄。"
+              fi
+              exit 1
+              ;;
+          esac
