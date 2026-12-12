@@ -1,6 +1,7 @@
 # PR 自動審核與合併（Claude Code GitHub Action，用 Claude 訂閱額度）
 #
 # 每個指向 main 的 PR（draft 除外）開啟或推新 commit 時：
+#   0. 從 fork 開的 PR 拿不到 secret，不自動審核，只在 Actions 摘要留說明，交給維護者手動看。
 #   1. test：在沒有任何 secret、唯讀權限的 job 裡跑單元測試與 xs_lint 煙霧測試。
 #   2. review：Claude 讀 diff、變更後檔案與測試結果後審核，只輸出結構化判定，不能改任何東西。
 #   3. publish：依判定留審核意見。
@@ -13,15 +14,16 @@
 #   - Variable CLAUDE_REVIEW_MODEL（選填）：審核用模型，不設定時用 Claude Code 的 opus 別名。
 #
 # 安全設計：
-# - 用 pull_request_target，fork 來的 PR 也拿得到 token；因此 review 與 publish 只 checkout
-#   base 分支、只執行 base 分支上的程式，PR 內容只以 git 物件讀取，不會被執行。
+# - 用 pull_request 觸發（公開 repo 上 GitHub 預設擋 pull_request_target）。只有同一個 repo 的
+#   分支開的 PR 才會審核，也就是有 write 權限的人開的；fork PR 拿不到 secret，直接略過。
+# - review 與 publish 仍只 checkout base 分支、只執行 base 分支上的程式，PR 內容只以 git 物件讀取，不會被執行。
 # - review job 的 GitHub token 只有讀取權限，Claude 只能用讀取類工具。
 # - 寫入權限只在 publish job，而 publish job 不跑 Claude、不跑 PR 的程式。
 
 name: Claude PR review
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
 
@@ -37,8 +39,22 @@ env:
   HEAD_SHA: ${{ github.event.pull_request.head.sha }}
 
 jobs:
+  fork-notice:
+    if: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Skip fork PR
+        run: |
+          {
+            echo "### 這個 PR 來自 fork，不自動審核"
+            echo
+            echo "fork 開的 PR 拿不到 CLAUDE_CODE_OAUTH_TOKEN，也沒有留言與合併權限，所以這個 workflow 只略過、不審核也不合併。請維護者手動審核。"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   test:
-    if: ${{ !github.event.pull_request.draft }}
+    if: ${{ !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -75,7 +91,7 @@ jobs:
 
   review:
     needs: test
-    if: ${{ always() && !github.event.pull_request.draft && needs.test.result != 'cancelled' }}
+    if: ${{ always() && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository && needs.test.result != 'cancelled' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -87,6 +103,7 @@ jobs:
       - name: Checkout base（只執行 base 分支上的程式）
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -135,10 +152,6 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
-          allow_fork_prs: "true"
-          # 外部貢獻者沒有 write 權限，不開這個就不會審他們的 PR。
-          # 風險已由上方的安全設計限制：Claude 只能讀、token 唯讀、合併規則由 publish job 強制。
-          allowed_non_write_users: "*"
           prompt: |
             你是 xs_helper 專案的獨立程式碼審核者。你的判定會決定這個 PR 是否被自動合併進 main，所以要嚴格、具體、只依證據下結論。
 
@@ -173,7 +186,7 @@ jobs:
 
   publish:
     needs: [test, review]
-    if: ${{ always() && !github.event.pull_request.draft && needs.test.result != 'cancelled' && needs.review.result != 'cancelled' }}
+    if: ${{ always() && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository && needs.test.result != 'cancelled' && needs.review.result != 'cancelled' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -183,6 +196,7 @@ jobs:
       - name: Checkout base（只執行 base 分支上的程式）
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
 
       - uses: actions/setup-python@v5
