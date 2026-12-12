@@ -124,6 +124,8 @@ reference 蒸餾自 XQ 官方範例庫與說明站：`XScript_Preset`、`XQStrat
 
 測試與 lint 指令、內容以 xshelp 為準等貢獻規則見 [AGENTS.md](AGENTS.md)。送 PR 前至少跑過 `python -B -m unittest discover -s tests`。重生 xshelp 名稱索引用 `python -B scripts/xshelp_mirror.py fetch` 再 `index`（`fetch` 需網路）。
 
+開到 `main` 的 PR（draft 除外）會自動跑測試並由 Claude 審核：沒有 blocker 或 major 問題且測試通過就自動合併，否則會在 PR 上留下問題清單與修改建議；推新 commit 後會重新審核。改到 `.github/` 的 PR 不會自動合併。
+
 ## License
 
 [MIT](LICENSE)。本 plugin 只散佈自己撰寫的程式碼與「蒸餾後的 DSL 事實」，**不含**任何來源庫的原始 `.xs`（`XScript_Preset` / `XQStrategy` 無授權檔，故未 bundle；見 [docs/SPEC.md](docs/SPEC.md) Open Q5）。
